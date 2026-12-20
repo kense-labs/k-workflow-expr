@@ -3,43 +3,43 @@ namespace expr;
 import std;
 import .val;
 
-let STATUS_NONE: i32      = 0;
-let STATUS_SUCCESS: i32   = 1;
-let STATUS_ALWAYS: i32    = 2;
+let STATUS_NONE:      i32 = 0;
+let STATUS_SUCCESS:   i32 = 1;
+let STATUS_ALWAYS:    i32 = 2;
 let STATUS_CANCELLED: i32 = 3;
-let STATUS_FAILURE: i32   = 4;
+let STATUS_FAILURE:   i32 = 4;
 
 // AST node kinds
-let N_NULL: i32    = 0;
-let N_BOOL: i32    = 1;
-let N_INT: i32     = 2;
-let N_FLOAT: i32   = 3;
-let N_STR: i32     = 4;
-let N_VAR: i32     = 5;
-let N_NOT: i32     = 6;
-let N_AND: i32     = 7;
-let N_OR: i32      = 8;
-let N_EQ: i32      = 9;
-let N_NEQ: i32     = 10;
-let N_LT: i32      = 11;
-let N_LE: i32      = 12;
-let N_GT: i32      = 13;
-let N_GE: i32      = 14;
-let N_PROP: i32    = 15; // left.prop
-let N_DEREF: i32   = 16; // left.*
-let N_INDEX: i32   = 17; // left[right]
-let N_CALL: i32    = 18; // callee(args...)
+let N_NULL:  i32 = 0;
+let N_BOOL:  i32 = 1;
+let N_INT:   i32 = 2;
+let N_FLOAT: i32 = 3;
+let N_STR:   i32 = 4;
+let N_VAR:   i32 = 5;
+let N_NOT:   i32 = 6;
+let N_AND:   i32 = 7;
+let N_OR:    i32 = 8;
+let N_EQ:    i32 = 9;
+let N_NEQ:   i32 = 10;
+let N_LT:    i32 = 11;
+let N_LE:    i32 = 12;
+let N_GT:    i32 = 13;
+let N_GE:    i32 = 14;
+let N_PROP:  i32 = 15;   // left.prop
+let N_DEREF: i32 = 16;   // left.*
+let N_INDEX: i32 = 17;   // left[right]
+let N_CALL:  i32 = 18;   // callee(args...)
 
 struct AstNode {
-    kind: i32 = 0,
-    bval: bool = false,
-    ival: i64 = 0,
-    fval: f64 = 0.0,
-    sval: val::Str = val::Str { .. },
-    left: i64 = -1,
-    right: i64 = -1,
-    arg_first: i64 = -1,
-    arg_count: i64 = 0,
+    kind:      i32      = 0,
+    bval:      bool     = false,
+    ival:      i64      = 0,
+    fval:      f64      = 0.0,
+    sval:      val::Str = val::Str { .. },
+    left:      i64      = -1,
+    right:     i64      = -1,
+    arg_first: i64      = -1,
+    arg_count: i64      = 0,
 }
 
 struct ArgLink {
@@ -48,27 +48,27 @@ struct ArgLink {
 }
 
 root struct ExprParser {
-    pos: i64 = 0,
-    has_err: bool = false,
-    err_msg: val::Str = val::Str { .. },
-    nodes: AstNode[>..] = [],
-    args: ArgLink[>..] = [],
-    has_status_fn: bool = false,
+    pos:           i64          = 0,
+    has_err:       bool         = false,
+    err_msg:       val::Str     = val::Str { .. },
+    nodes:         AstNode[>..] = [],
+    args:          ArgLink[>..] = [],
+    has_status_fn: bool         = false,
 }
 
 struct EvalContext {
     // ValPool object holding contexts: github, env, job, jobs, steps, runner, secrets, vars, strategy, matrix, needs, inputs
-    root_obj: i64 = -1,
-    has_jobs: bool = false,
-    is_step: bool = false,      // false => "job", true => "step"
-    job_status: i32 = 1,        // 1=success, 2=failure, 3=cancelled
-    needs_all_success: bool = true,
-    needs_any_failure: bool = false,
-    workdir: val::Str = val::Str { .. },
-    container_id: val::Str = val::Str { .. },
-    container_node: val::Str = val::Str { .. },
-    has_err: bool = false,
-    err_msg: val::Str = val::Str { .. },
+    root_obj:          i64      = -1,
+    has_jobs:          bool     = false,
+    is_step:           bool     = false, // false => "job", true => "step"
+    job_status:        i32      = 1,     // 1=success, 2=failure, 3=cancelled
+    needs_all_success: bool     = true,
+    needs_any_failure: bool     = false,
+    workdir:           val::Str = val::Str { .. },
+    container_id:      val::Str = val::Str { .. },
+    container_node:    val::Str = val::Str { .. },
+    has_err:           bool     = false,
+    err_msg:           val::Str = val::Str { .. },
 }
 
 fn p_err(p: val::Pool&, ep: ExprParser&, msg: const u8[:]) -> i64 {
@@ -346,8 +346,8 @@ recursive fn parse_primary(p: val::Pool&, src: const u8[:], ep: ExprParser&) -> 
             }
             let callee_sp = val::intern(p, ident);
             var first_arg: i64 = -1;
-            var last_arg: i64 = -1;
-            var argc: i64 = 0;
+            var last_arg:  i64 = -1;
+            var argc:      i64 = 0;
             skip_ws(src, ep);
             if ep.pos < src.len && src[ep.pos] == ')' {
                 ep.pos += 1;
@@ -548,9 +548,9 @@ fn deref_all(p: val::Pool&, id: i64) -> i64 {
 fn fn_format(p: val::Pool&, ctx: EvalContext&, arg_ids: i64[:]) -> i64 {
     if arg_ids.len == 0 { return e_err(p, ctx, "format requires at least 1 argument"); }
     let fmt = coerce_to_string(p, arg_ids[0]);
-    var out: u8[>..] = [];
-    var state: i32 = 0; // 0=normal, 1=open {, 2=close }
-    var idx_start: i64 = 0;
+    var out:       u8[>..] = [];
+    var state:     i32     = 0; // 0=normal, 1=open {, 2=close }
+    var idx_start: i64     = 0;
     for i in fmt.len {
         let c = fmt[i];
         if state == 0 {
@@ -797,10 +797,10 @@ fn rewrite_sub_expr(input: const u8[:], force_format: bool) -> u8[>..], bool, u8
     if find(input, "${{") < 0 || find(input, "}}") < 0 {
         return str(input), false, str("");
     }
-    var fmt_str: u8[>..] = [];
-    var exprs_buf: u8[>..] = [];
-    var expr_off: i64[>..] = [];
-    var expr_len: i64[>..] = [];
+    var fmt_str:   u8[>..]  = [];
+    var exprs_buf: u8[>..]  = [];
+    var expr_off:  i64[>..] = [];
+    var expr_len:  i64[>..] = [];
 
     var pos: i64 = 0;
     while pos < input.len {
