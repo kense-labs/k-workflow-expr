@@ -1,6 +1,6 @@
 package {
     name = "workflow_expr"
-    version = "0.2.0"
+    version = "0.2.1"
     license = "MIT"
     edition = "2026"
     description = "K0942 K 条件表达式求值 (开发与运维 / 持续集成)"

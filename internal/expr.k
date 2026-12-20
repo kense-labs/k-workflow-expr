@@ -395,8 +395,7 @@ fn is_truthy(p: const val::Pool&, id: i64) -> bool {
     if v.kind == val::KIND_INT { return v.ival != 0; }
     if v.kind == val::KIND_FLOAT { return !is_nan(v.fval) && v.fval != 0.0; }
     if v.kind == val::KIND_STR { return v.sval.len > 0; }
-    if v.kind == val::KIND_ARR || v.kind == val::KIND_OBJ { return true; }
-    return false;
+    return true;
 }
 
 fn coerce_to_string_into(p: const val::Pool&, id: i64, out: u8[>..]&) {
@@ -419,7 +418,7 @@ fn coerce_to_string_into(p: const val::Pool&, id: i64, out: u8[>..]&) {
     }
     if v.kind == val::KIND_STR { out.append(val::sget(p, v.sval)); return; }
     if v.kind == val::KIND_ARR { out.append("Array"); return; }
-    if v.kind == val::KIND_OBJ { out.append("Object"); return; }
+    out.append("Object");
 }
 
 fn coerce_to_string(p: const val::Pool&, id: i64) -> u8[>..] {
@@ -467,8 +466,7 @@ fn compare_nums(a: f64, b: f64, op: i32) -> bool {
     if op == N_LT { return a < b; }
     if op == N_LE { return a <= b; }
     if op == N_GT { return a > b; }
-    if op == N_GE { return a >= b; }
-    return false;
+    return a >= b;
 }
 
 fn compare_vals(p: const val::Pool&, lid: i64, rid: i64, op: i32) -> bool {
@@ -484,8 +482,7 @@ fn compare_vals(p: const val::Pool&, lid: i64, rid: i64, op: i32) -> bool {
         if op == N_LT { return c < 0; }
         if op == N_LE { return c <= 0; }
         if op == N_GT { return c > 0; }
-        if op == N_GE { return c >= 0; }
-        return false;
+        return c >= 0;
     }
     if (lk == val::KIND_ARR || lk == val::KIND_OBJ) && (rk == val::KIND_ARR || rk == val::KIND_OBJ) {
         let eq = lid == rid;
@@ -666,19 +663,16 @@ recursive fn eval_node(p: val::Pool&, ep: const ExprParser&, ctx: EvalContext&, 
         }
         return val::new_null(p);
     }
-    if n.kind == N_CALL {
-        // Evaluate arguments into a val::KIND_ARR inside p so no growable local crosses recursion!
-        let arg_arr = val::new_arr(p);
-        var cur = n.arg_first;
-        while cur >= 0 {
-            let av = eval_node(p, ep, ctx, ep.args[cur].node);
-            if ctx.has_err { return -1; }
-            val::arr_push(p, arg_arr, av);
-            cur = ep.args[cur].next;
-        }
-        return dispatch_call(p, ctx, n.sval, arg_arr);
+    // N_CALL: evaluate arguments into a val::KIND_ARR inside p so no growable local crosses recursion!
+    let arg_arr = val::new_arr(p);
+    var cur = n.arg_first;
+    while cur >= 0 {
+        let av = eval_node(p, ep, ctx, ep.args[cur].node);
+        if ctx.has_err { return -1; }
+        val::arr_push(p, arg_arr, av);
+        cur = ep.args[cur].next;
     }
-    return e_err(p, ctx, "unknown expression node");
+    return dispatch_call(p, ctx, n.sval, arg_arr);
 }
 
 fn dispatch_call(p: val::Pool&, ctx: EvalContext&, callee_sp: val::Str, arg_arr: i64) -> i64 {
