@@ -3,7 +3,7 @@ import std;
 import .internal.val;
 import .internal.expr;
 struct Result { truth: bool = false, dispatch: bool = false }
-fn expr_diagnostic(rc: i64) -> const u8[:] {
+inline fn expr_diagnostic(rc: i64) -> const u8[:] {
     if rc == 0 { return "ok"; } if rc == 1 { return "invalid status or size"; } if rc == 2 { return "invalid context"; } return "invalid expression";
 }
 fn evaluate(condition: const u8[:], json_context: const u8[:], status: i64, out: Result&) -> i64 {

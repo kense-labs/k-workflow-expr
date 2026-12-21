@@ -87,15 +87,13 @@ fn e_err(p: val::Pool&, ctx: EvalContext&, msg: const u8[:]) -> i64 {
     return -1;
 }
 
-fn skip_ws(src: const u8[:], ep: ExprParser&) {
-    while ep.pos < src.len {
-        let c = src[ep.pos];
-        if c == ' ' || c == '\t' || c == '\n' || c == '\r' { ep.pos += 1; }
-        else { break; }
-    }
+inline fn skip_ws(src: const u8[:], ep: ExprParser&) {
+    var p = ep.pos; let n = src.len;
+    while p >= 0 && p < n { let c = src[p]; if c == ' ' || c == '\t' || c == '\n' || c == '\r' { p += 1; } else { break; } }
+    ep.pos = p;
 }
 
-fn is_ident_start(c: u8) -> bool {
+inline fn is_ident_start(c: u8) -> bool {
     return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
 }
 
@@ -103,7 +101,7 @@ fn is_ident_cont(c: u8) -> bool {
     return is_ident_start(c) || (c >= '0' && c <= '9') || c == '-';
 }
 
-fn add_node(ep: ExprParser&, n: AstNode) -> i64 {
+inline fn add_node(ep: ExprParser&, n: AstNode) -> i64 {
     let id = ep.nodes.len;
     ep.nodes.push(n);
     return id;
@@ -114,7 +112,7 @@ recursive fn parse_or(p: val::Pool&, src: const u8[:], ep: ExprParser&) -> i64 {
     if left < 0 { return -1; }
     loop {
         skip_ws(src, ep);
-        if ep.pos + 1 < src.len && src[ep.pos] == '|' && src[ep.pos + 1] == '|' {
+        if ep.pos >= 0 && ep.pos + 1 < src.len && src[ep.pos] == '|' && src[ep.pos + 1] == '|' {
             ep.pos += 2;
             let right = parse_and(p, src, ep);
             if right < 0 { return -1; }
@@ -131,7 +129,7 @@ recursive fn parse_and(p: val::Pool&, src: const u8[:], ep: ExprParser&) -> i64 
     if left < 0 { return -1; }
     loop {
         skip_ws(src, ep);
-        if ep.pos + 1 < src.len && src[ep.pos] == '&' && src[ep.pos + 1] == '&' {
+        if ep.pos >= 0 && ep.pos + 1 < src.len && src[ep.pos] == '&' && src[ep.pos + 1] == '&' {
             ep.pos += 2;
             let right = parse_eq(p, src, ep);
             if right < 0 { return -1; }
@@ -148,12 +146,12 @@ recursive fn parse_eq(p: val::Pool&, src: const u8[:], ep: ExprParser&) -> i64 {
     if left < 0 { return -1; }
     loop {
         skip_ws(src, ep);
-        if ep.pos + 1 < src.len && src[ep.pos] == '=' && src[ep.pos + 1] == '=' {
+        if ep.pos >= 0 && ep.pos + 1 < src.len && src[ep.pos] == '=' && src[ep.pos + 1] == '=' {
             ep.pos += 2;
             let right = parse_cmp(p, src, ep);
             if right < 0 { return -1; }
             left = add_node(ep, AstNode { kind: N_EQ, left: left, right: right, .. });
-        } else if ep.pos + 1 < src.len && src[ep.pos] == '!' && src[ep.pos + 1] == '=' {
+        } else if ep.pos >= 0 && ep.pos + 1 < src.len && src[ep.pos] == '!' && src[ep.pos + 1] == '=' {
             ep.pos += 2;
             let right = parse_cmp(p, src, ep);
             if right < 0 { return -1; }
@@ -170,22 +168,22 @@ recursive fn parse_cmp(p: val::Pool&, src: const u8[:], ep: ExprParser&) -> i64 
     if left < 0 { return -1; }
     loop {
         skip_ws(src, ep);
-        if ep.pos + 1 < src.len && src[ep.pos] == '<' && src[ep.pos + 1] == '=' {
+        if ep.pos >= 0 && ep.pos + 1 < src.len && src[ep.pos] == '<' && src[ep.pos + 1] == '=' {
             ep.pos += 2;
             let right = parse_unary(p, src, ep);
             if right < 0 { return -1; }
             left = add_node(ep, AstNode { kind: N_LE, left: left, right: right, .. });
-        } else if ep.pos + 1 < src.len && src[ep.pos] == '>' && src[ep.pos + 1] == '=' {
+        } else if ep.pos >= 0 && ep.pos + 1 < src.len && src[ep.pos] == '>' && src[ep.pos + 1] == '=' {
             ep.pos += 2;
             let right = parse_unary(p, src, ep);
             if right < 0 { return -1; }
             left = add_node(ep, AstNode { kind: N_GE, left: left, right: right, .. });
-        } else if ep.pos < src.len && src[ep.pos] == '<' {
+        } else if ep.pos >= 0 && ep.pos < src.len && src[ep.pos] == '<' {
             ep.pos += 1;
             let right = parse_unary(p, src, ep);
             if right < 0 { return -1; }
             left = add_node(ep, AstNode { kind: N_LT, left: left, right: right, .. });
-        } else if ep.pos < src.len && src[ep.pos] == '>' {
+        } else if ep.pos >= 0 && ep.pos < src.len && src[ep.pos] == '>' {
             ep.pos += 1;
             let right = parse_unary(p, src, ep);
             if right < 0 { return -1; }
@@ -199,7 +197,7 @@ recursive fn parse_cmp(p: val::Pool&, src: const u8[:], ep: ExprParser&) -> i64 
 
 recursive fn parse_unary(p: val::Pool&, src: const u8[:], ep: ExprParser&) -> i64 {
     skip_ws(src, ep);
-    if ep.pos < src.len && src[ep.pos] == '!' {
+    if ep.pos >= 0 && ep.pos < src.len && src[ep.pos] == '!' {
         ep.pos += 1;
         let op = parse_unary(p, src, ep);
         if op < 0 { return -1; }
@@ -217,12 +215,12 @@ recursive fn parse_postfix(p: val::Pool&, src: const u8[:], ep: ExprParser&) -> 
         if src[ep.pos] == '.' {
             ep.pos += 1;
             skip_ws(src, ep);
-            if ep.pos < src.len && src[ep.pos] == '*' {
+            if ep.pos >= 0 && ep.pos < src.len && src[ep.pos] == '*' {
                 ep.pos += 1;
                 node = add_node(ep, AstNode { kind: N_DEREF, left: node, .. });
             } else if ep.pos < src.len && is_ident_start(src[ep.pos]) {
                 let st = ep.pos;
-                while ep.pos < src.len && is_ident_cont(src[ep.pos]) { ep.pos += 1; }
+                while ep.pos >= 0 && ep.pos < src.len && is_ident_cont(src[ep.pos]) { ep.pos += 1; }
                 let prop = val::intern(p, src[st..ep.pos]);
                 node = add_node(ep, AstNode { kind: N_PROP, left: node, sval: prop, .. });
             } else {
@@ -267,11 +265,11 @@ recursive fn parse_primary(p: val::Pool&, src: const u8[:], ep: ExprParser&) -> 
     if c == '\'' {
         ep.pos += 1;
         let start = p.buf.len;
-        while ep.pos < src.len {
+        while ep.pos >= 0 && ep.pos < src.len {
             let ch = src[ep.pos];
             ep.pos += 1;
             if ch == '\'' {
-                if ep.pos < src.len && src[ep.pos] == '\'' {
+                if ep.pos >= 0 && ep.pos < src.len && src[ep.pos] == '\'' {
                     ep.pos += 1;
                     p.buf.push('\'');
                 } else {
@@ -294,7 +292,7 @@ recursive fn parse_primary(p: val::Pool&, src: const u8[:], ep: ExprParser&) -> 
         if ep.pos + 2 <= src.len && src[ep.pos] == '0' && (src[ep.pos + 1] == 'x' || src[ep.pos + 1] == 'X') {
             ep.pos += 2;
             let hs = ep.pos;
-            while ep.pos < src.len && ((src[ep.pos] >= '0' && src[ep.pos] <= '9') ||
+            while ep.pos >= 0 && ep.pos < src.len && ((src[ep.pos] >= '0' && src[ep.pos] <= '9') ||
                   (src[ep.pos] >= 'a' && src[ep.pos] <= 'f') || (src[ep.pos] >= 'A' && src[ep.pos] <= 'F')) {
                 ep.pos += 1;
             }
@@ -304,17 +302,17 @@ recursive fn parse_primary(p: val::Pool&, src: const u8[:], ep: ExprParser&) -> 
             return add_node(ep, AstNode { kind: N_INT, ival: val_i, fval: val_i, .. });
         }
         var is_flt = false;
-        while ep.pos < src.len && src[ep.pos] >= '0' && src[ep.pos] <= '9' { ep.pos += 1; }
-        if ep.pos < src.len && src[ep.pos] == '.' {
+        while ep.pos >= 0 && ep.pos < src.len && src[ep.pos] >= '0' && src[ep.pos] <= '9' { ep.pos += 1; }
+        if ep.pos >= 0 && ep.pos < src.len && src[ep.pos] == '.' {
             is_flt = true;
             ep.pos += 1;
-            while ep.pos < src.len && src[ep.pos] >= '0' && src[ep.pos] <= '9' { ep.pos += 1; }
+            while ep.pos >= 0 && ep.pos < src.len && src[ep.pos] >= '0' && src[ep.pos] <= '9' { ep.pos += 1; }
         }
         if ep.pos < src.len && (src[ep.pos] == 'e' || src[ep.pos] == 'E') {
             is_flt = true;
             ep.pos += 1;
             if ep.pos < src.len && (src[ep.pos] == '+' || src[ep.pos] == '-') { ep.pos += 1; }
-            while ep.pos < src.len && src[ep.pos] >= '0' && src[ep.pos] <= '9' { ep.pos += 1; }
+            while ep.pos >= 0 && ep.pos < src.len && src[ep.pos] >= '0' && src[ep.pos] <= '9' { ep.pos += 1; }
         }
         let tok = src[st..ep.pos];
         if is_flt {
@@ -335,10 +333,10 @@ recursive fn parse_primary(p: val::Pool&, src: const u8[:], ep: ExprParser&) -> 
     // Identifier, keyword (true, false, null, NaN, Infinity), or function call
     if is_ident_start(c) {
         let st = ep.pos;
-        while ep.pos < src.len && is_ident_cont(src[ep.pos]) { ep.pos += 1; }
+        while ep.pos >= 0 && ep.pos < src.len && is_ident_cont(src[ep.pos]) { ep.pos += 1; }
         let ident = src[st..ep.pos];
         skip_ws(src, ep);
-        if ep.pos < src.len && src[ep.pos] == '(' {
+        if ep.pos >= 0 && ep.pos < src.len && src[ep.pos] == '(' {
             ep.pos += 1;
             if val::eq_fold(ident, "success") || val::eq_fold(ident, "always") ||
                val::eq_fold(ident, "cancelled") || val::eq_fold(ident, "failure") {
@@ -349,7 +347,7 @@ recursive fn parse_primary(p: val::Pool&, src: const u8[:], ep: ExprParser&) -> 
             var last_arg:  i64 = -1;
             var argc:      i64 = 0;
             skip_ws(src, ep);
-            if ep.pos < src.len && src[ep.pos] == ')' {
+            if ep.pos >= 0 && ep.pos < src.len && src[ep.pos] == ')' {
                 ep.pos += 1;
             } else {
                 loop {
@@ -383,9 +381,9 @@ recursive fn parse_primary(p: val::Pool&, src: const u8[:], ep: ExprParser&) -> 
 
 // ---- Value coercion & comparison ----
 
-fn is_nan(x: f64) -> bool { return x != x; }
-fn is_pos_inf(x: f64) -> bool { return x > 1.7976931348623157e308; }
-fn is_neg_inf(x: f64) -> bool { return x < -1.7976931348623157e308; }
+inline fn is_nan(x: f64) -> bool { return x != x; }
+inline fn is_pos_inf(x: f64) -> bool { return x > 1.7976931348623157e308; }
+inline fn is_neg_inf(x: f64) -> bool { return x < -1.7976931348623157e308; }
 
 fn is_truthy(p: const val::Pool&, id: i64) -> bool {
     if id < 0 || id >= p.vals.len { return false; }
@@ -456,7 +454,7 @@ fn coerce_to_number(p: const val::Pool&, id: i64) -> f64 {
     return 0.0 / 0.0;
 }
 
-fn is_numeric_kind(k: i32) -> bool {
+inline fn is_numeric_kind(k: i32) -> bool {
     return k == val::KIND_INT || k == val::KIND_FLOAT;
 }
 
